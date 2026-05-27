@@ -1,0 +1,451 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Awesome Pizza API",
+    "description": "REST API for managing pizza orders and the daily menu.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Local development server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Menu",
+      "description": "Daily pizza menu"
+    },
+    {
+      "name": "Orders",
+      "description": "Pizza order management"
+    }
+  ],
+  "paths": {
+    "/api/daily-menu": {
+      "get": {
+        "tags": ["Menu"],
+        "summary": "Get daily menu",
+        "description": "Returns the list of pizzas available today.",
+        "responses": {
+          "200": {
+            "description": "Daily menu retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/SuccessResponse" },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": { "$ref": "#/components/schemas/MenuEntry" }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "success": true,
+                  "message": "Daily menu retrieved successfully",
+                  "data": [
+                    {
+                      "name": "Margherita Pizza",
+                      "description": "Classic pizza with fresh tomatoes, mozzarella cheese, and basil",
+                      "imageUrl": "assets/origs/margherita.png"
+                    },
+                    {
+                      "name": "Pepperoni Pizza",
+                      "description": "Traditional pizza topped with pepperoni and mozzarella cheese",
+                      "imageUrl": "assets/origs/pepperoni.png"
+                    },
+                    {
+                      "name": "Quattro Stagioni",
+                      "description": "Four seasons pizza with artichokes, ham, mushrooms, and olives",
+                      "imageUrl": "assets/origs/quattro.png"
+                    },
+                    {
+                      "name": "Vegetarian Delight",
+                      "description": "Fresh vegetables including bell peppers, onions, mushrooms, and tomatoes",
+                      "imageUrl": "assets/origs/vegetarian.png"
+                    },
+                    {
+                      "name": "BBQ Chicken Pizza",
+                      "description": "Grilled chicken with BBQ sauce, red onions, and cilantro",
+                      "imageUrl": "assets/origs/bbq-chicken.png"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/api/orders": {
+      "post": {
+        "tags": ["Orders"],
+        "summary": "Create a new order",
+        "description": "Places a new pizza order. Status is automatically set to `RECEIVED`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateOrderRequest" },
+              "example": {
+                "sender": "Alice Johnson",
+                "contents": [
+                  { "name": "Margherita Pizza", "quantity": 2 },
+                  { "name": "BBQ Chicken Pizza", "quantity": 1 }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Order created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/SuccessResponse" },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": { "$ref": "#/components/schemas/Order" }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "success": true,
+                  "message": "Order created successfully",
+                  "data": {
+                    "id": "order-1716800000000-42",
+                    "sender": "Alice Johnson",
+                    "status": "RECEIVED",
+                    "contents": [
+                      { "name": "Margherita Pizza", "quantity": 2 },
+                      { "name": "BBQ Chicken Pizza", "quantity": 1 }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    },
+    "/api/orders/{id}": {
+      "get": {
+        "tags": ["Orders"],
+        "summary": "Get order by ID",
+        "description": "Retrieves a single order by its unique identifier.",
+        "parameters": [
+          { "$ref": "#/components/parameters/OrderId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Order retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/SuccessResponse" },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": { "$ref": "#/components/schemas/Order" }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "success": true,
+                  "message": "Order retrieved successfully",
+                  "data": {
+                    "id": "order-001",
+                    "sender": "John Doe",
+                    "status": "RECEIVED",
+                    "contents": [
+                      { "name": "Margherita Pizza", "quantity": 2 },
+                      { "name": "Pepperoni Pizza", "quantity": 1 }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      },
+      "put": {
+        "tags": ["Orders"],
+        "summary": "Update an existing order",
+        "description": "Partially updates an existing order. All fields are optional — only the fields provided in the request body will be changed.",
+        "parameters": [
+          { "$ref": "#/components/parameters/OrderId" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateOrderRequest" },
+              "examples": {
+                "full_update": {
+                  "summary": "Update sender, status, and contents",
+                  "value": {
+                    "sender": "John Doe Updated",
+                    "status": "DELIVERING",
+                    "contents": [
+                      { "name": "Margherita Pizza", "quantity": 3 },
+                      { "name": "Vegetarian Delight", "quantity": 1 }
+                    ]
+                  }
+                },
+                "status_only": {
+                  "summary": "Update status only",
+                  "value": { "status": "DELIVERED" }
+                },
+                "sender_only": {
+                  "summary": "Update sender only",
+                  "value": { "sender": "John Smith" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Order updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/SuccessResponse" },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": { "$ref": "#/components/schemas/Order" }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "success": true,
+                  "message": "Order updated successfully",
+                  "data": {
+                    "id": "order-001",
+                    "sender": "John Doe Updated",
+                    "status": "DELIVERING",
+                    "contents": [
+                      { "name": "Margherita Pizza", "quantity": 3 },
+                      { "name": "Vegetarian Delight", "quantity": 1 }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/InternalServerError" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "OrderId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Unique identifier of the order",
+        "schema": { "type": "string" },
+        "example": "order-001"
+      }
+    },
+    "schemas": {
+      "MenuEntry": {
+        "type": "object",
+        "required": ["name", "description", "imageUrl"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Margherita Pizza"
+          },
+          "description": {
+            "type": "string",
+            "example": "Classic pizza with fresh tomatoes, mozzarella cheese, and basil"
+          },
+          "imageUrl": {
+            "type": "string",
+            "example": "assets/origs/margherita.png"
+          }
+        }
+      },
+      "OrderItem": {
+        "type": "object",
+        "required": ["name", "quantity"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the pizza",
+            "example": "Margherita Pizza"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Number of pizzas ordered",
+            "example": 2
+          }
+        }
+      },
+      "OrderStatus": {
+        "type": "string",
+        "enum": ["RECEIVED", "DELIVERING", "DELIVERED", "CANCELED"],
+        "description": "RECEIVED: being prepared | DELIVERING: out for delivery | DELIVERED: successfully delivered | CANCELED: order canceled",
+        "example": "RECEIVED"
+      },
+      "Order": {
+        "type": "object",
+        "required": ["id", "sender", "status", "contents"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique order identifier",
+            "example": "order-001"
+          },
+          "sender": {
+            "type": "string",
+            "description": "Name of the customer who placed the order",
+            "example": "John Doe"
+          },
+          "status": { "$ref": "#/components/schemas/OrderStatus" },
+          "contents": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/components/schemas/OrderItem" }
+          }
+        }
+      },
+      "CreateOrderRequest": {
+        "type": "object",
+        "required": ["sender", "contents"],
+        "properties": {
+          "sender": {
+            "type": "string",
+            "description": "Name of the customer placing the order",
+            "example": "Alice Johnson"
+          },
+          "contents": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/components/schemas/OrderItem" }
+          }
+        }
+      },
+      "UpdateOrderRequest": {
+        "type": "object",
+        "description": "All fields are optional. Only provided fields will be updated.",
+        "properties": {
+          "sender": {
+            "type": "string",
+            "description": "Updated customer name",
+            "example": "John Smith"
+          },
+          "status": { "$ref": "#/components/schemas/OrderStatus" },
+          "contents": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/components/schemas/OrderItem" }
+          }
+        }
+      },
+      "SuccessResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": true },
+          "message": { "type": "string", "example": "Operation completed successfully" },
+          "data": { "description": "Response payload (varies by endpoint)" }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": false },
+          "error": { "type": "string", "example": "Bad request" },
+          "message": { "type": "string", "example": "A human-readable description of the error" }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid request data",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "examples": {
+              "missing_sender": {
+                "summary": "Missing sender",
+                "value": {
+                  "success": false,
+                  "error": "Bad request",
+                  "message": "Order sender is required and must be a non-empty string"
+                }
+              },
+              "invalid_quantity": {
+                "summary": "Invalid item quantity",
+                "value": {
+                  "success": false,
+                  "error": "Bad request",
+                  "message": "Each order item must have a valid quantity (positive number)"
+                }
+              },
+              "invalid_status": {
+                "summary": "Invalid status value",
+                "value": {
+                  "success": false,
+                  "error": "Bad request",
+                  "message": "Status must be one of: RECEIVED, DELIVERING, DELIVERED, CANCELED"
+                }
+              }
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Order not found",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": {
+              "success": false,
+              "error": "Not found",
+              "message": "Order with ID 'order-999' not found"
+            }
+          }
+        }
+      },
+      "InternalServerError": {
+        "description": "Unexpected server error",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": {
+              "success": false,
+              "error": "Internal server error",
+              "message": "Failed to process request"
+            }
+          }
+        }
+      }
+    }
+  }
+}

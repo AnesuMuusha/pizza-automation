@@ -251,6 +251,15 @@ app.put('/api/orders/:id', (req, res) => {
     }
 });
 
+// Swagger UI and spec
+app.get('/api-docs', (req, res) => {
+    res.sendFile(path.join(__dirname, '../ui/api-docs.html'));
+});
+
+app.get('/swagger.json', (req, res) => {
+    res.sendFile(path.join(__dirname, '../swagger.json'));
+});
+
 // Serve the UI on root path
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, '../ui/index.html'));
